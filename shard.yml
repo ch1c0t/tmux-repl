@@ -19,6 +19,9 @@ targets:
   tmux.repl.worker:
     main: src/bin/tmux.repl.worker.cr
 dependencies:
+  interms:
+    github: ch1c0t/interms
+    branch: feature/headless-terminal-api
   pty:
     github: ch1c0t/crystal.pty
     branch: fix/ioctl-ffi-name-collision
@@ -34,4 +37,4 @@ dependencies:
   queue:
     github: ch1c0t/crystal.queue
     commit: 3ebc38be7ee2c49258365d1d95a454a1c0ffe040
-crystal: ">= 1.21.0"
+crystal: ">= 1.22.0"

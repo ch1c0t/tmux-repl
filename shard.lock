@@ -12,6 +12,10 @@ shards:
     git: https://github.com/ch1c0t/crystal.global-amqp_channel.git
     version: 0.1.0+git.commit.692a8125d6a6c9d2d0c13685ee18cf27bb1abedb
 
+  interms:
+    git: https://github.com/ch1c0t/interms.git
+    version: 0.1.0+git.commit.892b42e1a8df7459e363f2f677cf99938489ea2f
+
   pty:
     git: https://github.com/ch1c0t/crystal.pty.git
     version: 0.1.0+git.commit.c544d57a8aa0067f11e203ef4c6a336cc3b2043f
@@ -23,6 +27,10 @@ shards:
   reply:
     git: https://github.com/i3oris/reply.git
     version: 0.4.0
+
+  term-vt:
+    git: https://github.com/crystal-term/vt.git
+    version: 0.5.0+git.commit.11bf49a2bf9cced50fa9a3a395e258195821d382
 
   tmux:
     git: https://github.com/ch1c0t/crystal.tmux.git

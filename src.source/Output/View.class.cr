@@ -1,6 +1,8 @@
 @inputs = {} of UInt64 => String
 @outputs = {} of UInt64 => String
 @clean_outputs = {} of UInt64 => String
+@raw_terminals = {} of UInt64 => IntermsTerminal::Terminal
+@clean_terminals = {} of UInt64 => IntermsTerminal::Terminal
 @statuses = {} of UInt64 => Int32
 @selected_sequence : UInt64?
 @raw_view = false
@@ -127,13 +129,11 @@ private def maximum_horizontal_offset : Int32
   return 0 if @wrap_lines
   return 0 unless sequence = @selected_sequence
 
-  completed = @statuses.has_key?(sequence)
-  displayed_output, _label = displayed_output_for(sequence, completed)
-  return 0 unless output = displayed_output
+  terminal = displayed_terminal_for(sequence, @statuses.has_key?(sequence))
+  return 0 unless terminal
 
-  widest_line = output_lines(output).max_of? { |line| display_width(line) } || 0
-  visible_width = @render_width - 1
-  visible_width = 0 if visible_width < 0
+  widest_line = terminal.snapshot.lines.max_of?(&.width) || 0
+  visible_width = {@render_width - 1, 0}.max
   offset = widest_line - visible_width
   offset > 0 ? offset : 0
 end
@@ -171,5 +171,6 @@ rescue
   @cached_terminal_height = ENV["LINES"]?.try(&.to_i?) || 24
 end
 
+include TerminalModel
 include Update
 include Render

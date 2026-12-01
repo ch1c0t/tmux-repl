@@ -9,6 +9,7 @@ def update(event : JSON::Any) : Nil
       @scroll_offset = 0 if @selected_sequence != sequence
       @horizontal_offset = 0 if @selected_sequence != sequence
       @inputs[sequence] = event["command"].as_s
+      @raw_terminals[sequence] ||= new_output_terminal
       @selected_sequence = sequence
     when "select"
       if @inputs.has_key?(sequence) && @selected_sequence != sequence
@@ -18,16 +19,20 @@ def update(event : JSON::Any) : Nil
       end
     when "output"
       chunk = event["chunk"].as_s
-      previous = @outputs.fetch(sequence, "")
-      updated = previous + chunk
+      terminal = raw_terminal(sequence)
+      previous_rows = viewport_row_count(terminal.snapshot.lines, @render_width)
+      terminal.feed(chunk)
+      updated = @outputs.fetch(sequence, "") + chunk
       if sequence == @selected_sequence && @scroll_offset > 0 && !@statuses.has_key?(sequence)
-        @scroll_offset += viewport_row_count(updated, @render_width) - viewport_row_count(previous, @render_width)
+        @scroll_offset += viewport_row_count(terminal.snapshot.lines, @render_width) - previous_rows
       end
       @outputs[sequence] = updated
     when "complete"
       @statuses[sequence] = event["status"].as_i64.to_i32
       if clean_output = event.as_h["clean_output"]?
-        @clean_outputs[sequence] = clean_output.as_s
+        text = clean_output.as_s
+        @clean_outputs[sequence] = text
+        @clean_terminals[sequence] = new_output_terminal(text)
       end
     when "toggle_view"
       @raw_view = !@raw_view

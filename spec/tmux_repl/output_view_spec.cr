@@ -314,6 +314,46 @@ describe Output::View do
     complete.to_s.should contain("\e[38;5;196mERROR\e[0m")
   end
 
+  it "interprets carriage-return progress updates instead of displaying escape bytes" do
+    view = Output::View.new
+    view.update(JSON.parse(%({"type":"input","sequence":1,"command":"report"})))
+    view.update(JSON.parse({"type" => "output", "sequence" => 1, "chunk" => "Progress 10%\r\e[2KDone"}.to_json))
+
+    output = IO::Memory.new
+    view.render(output, height: 9, width: 40)
+
+    output.to_s.should contain("Done")
+    output.to_s.should_not contain("Progress 10%")
+    output.to_s.should_not contain("\e[2K")
+    output.to_s.should contain("[Output lines 1–1 of 1 so far]")
+  end
+
+  it "interprets cursor and erase controls split across streamed chunks" do
+    view = Output::View.new
+    view.update(JSON.parse(%({"type":"input","sequence":1,"command":"report"})))
+    view.update(JSON.parse({"type" => "output", "sequence" => 1, "chunk" => "discarded\e[1;"}.to_json))
+    view.update(JSON.parse({"type" => "output", "sequence" => 1, "chunk" => "1H\e[2Kreport"}.to_json))
+
+    output = IO::Memory.new
+    view.render(output, height: 9, width: 40)
+
+    output.to_s.should contain("report")
+    output.to_s.should_not contain("discarded")
+    output.to_s.should_not contain("\e[2K")
+  end
+
+  it "wraps wide terminal cells without splitting a character" do
+    view = Output::View.new
+    view.update(JSON.parse(%({"type":"input","sequence":1,"command":"run wide"})))
+    view.update(JSON.parse({"type" => "complete", "sequence" => 1, "status" => 0, "clean_output" => "abcdef界Z"}.to_json))
+
+    output = IO::Memory.new
+    view.render(output, height: 9, width: 8)
+
+    output.to_s.should contain("abcdef")
+    output.to_s.should contain("界Z")
+  end
+
   it "preserves ANSI styles while horizontally clipping output" do
     view = Output::View.new
     view.update(JSON.parse(%({"type":"input","sequence":1,"command":"run colors"})))
