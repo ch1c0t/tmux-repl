@@ -348,7 +348,7 @@ describe Output::View do
     view.update(JSON.parse({"type" => "complete", "sequence" => 1, "status" => 0, "clean_output" => "abcdef界Z"}.to_json))
 
     output = IO::Memory.new
-    view.render(output, height: 9, width: 9)
+    view.render(output, height: 9, width: 8)
 
     output.to_s.should contain("abcdef")
     output.to_s.should contain("界Z")
