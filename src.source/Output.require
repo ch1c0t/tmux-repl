@@ -1,4 +1,4 @@
-interms_terminal
+interms/terminal
 io/memory
 json
 sync/mutex
