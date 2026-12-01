@@ -342,6 +342,18 @@ describe Output::View do
     output.to_s.should_not contain("\e[2K")
   end
 
+  it "wraps wide terminal cells without splitting a character" do
+    view = Output::View.new
+    view.update(JSON.parse(%({"type":"input","sequence":1,"command":"run wide"})))
+    view.update(JSON.parse({"type" => "complete", "sequence" => 1, "status" => 0, "clean_output" => "abcdef界Z"}.to_json))
+
+    output = IO::Memory.new
+    view.render(output, height: 9, width: 9)
+
+    output.to_s.should contain("abcdef")
+    output.to_s.should contain("界Z")
+  end
+
   it "preserves ANSI styles while horizontally clipping output" do
     view = Output::View.new
     view.update(JSON.parse(%({"type":"input","sequence":1,"command":"run colors"})))

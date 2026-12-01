@@ -109,16 +109,7 @@ private def viewport_row_count(lines : Array(IntermsTerminal::Terminal::Line), w
 end
 
 private def wrap_terminal_line(line : IntermsTerminal::Terminal::Line, width : Int32) : Array(String)
-  width = 1 if width < 1
-  return [""] if line.width == 0
-
-  rows = [] of String
-  offset = 0
-  while offset < line.width
-    rows << line.render(offset, width)
-    offset += width
-  end
-  rows
+  line.wrap({width, 1}.max).map(&.render)
 end
 
 private def horizontal_terminal_line(line : IntermsTerminal::Terminal::Line, width : Int32) : String

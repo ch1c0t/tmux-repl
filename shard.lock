@@ -14,7 +14,7 @@ shards:
 
   interms:
     git: https://github.com/ch1c0t/interms.git
-    version: 0.1.0+git.commit.f1368ec1c8ed9f731fd2edb4de074a0b2ae076ec
+    version: 0.1.0+git.commit.12860df5d2fcad2f09771c4d67cc5657b7ad2311
 
   pty:
     git: https://github.com/ch1c0t/crystal.pty.git
