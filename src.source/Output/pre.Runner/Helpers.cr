@@ -15,7 +15,9 @@ private def startup_stage_path : String
 end
 
 private def prepare_startup : Nil
-  File.delete(startup_error_path) if File.exists?(startup_error_path)
+  [output_pid_path, startup_error_path, startup_stage_path].each do |path|
+    File.delete(path) if File.exists?(path)
+  end
   update_startup_stage("connecting to LavinMQ")
 end
 
@@ -48,4 +50,5 @@ end
 
 private def cleanup_readiness : Nil
   File.delete(output_pid_path) if File.exists?(output_pid_path)
+  File.delete(startup_stage_path) if File.exists?(startup_stage_path)
 end

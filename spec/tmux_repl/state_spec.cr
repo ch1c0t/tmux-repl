@@ -46,6 +46,14 @@ describe TmuxREPL::State do
       File.write(state.path("input.pid"), "123")
       File.write(state.path("input.startup"), "starting")
       File.write(state.path("input.error"), "startup failed")
+      File.write(state.path("output.pid"), "456")
+      File.write(state.path("output.transcript.pid"), "457")
+      File.write(state.path("output.transcript.startup"), "connecting")
+      File.write(state.path("output.transcript.error"), "view failed")
+      File.write(state.path("output.list.pid"), "458")
+      File.write(state.path("output.list.startup"), "connecting")
+      File.write(state.path("output.list.error"), "view failed")
+      File.write(state.path("output.error"), "manager failed")
       File.write(state.path("output.log"), "captured output")
       timing_log = state.log_path("timing.log")
       File.write(timing_log, "event")
@@ -54,6 +62,14 @@ describe TmuxREPL::State do
 
       File.exists?(state.path("input.pid")).should be_false
       File.exists?(state.path("input.startup")).should be_false
+      File.exists?(state.path("output.pid")).should be_false
+      File.exists?(state.path("output.error")).should be_false
+      File.exists?(state.path("output.transcript.pid")).should be_false
+      File.exists?(state.path("output.transcript.startup")).should be_false
+      File.exists?(state.path("output.transcript.error")).should be_false
+      File.exists?(state.path("output.list.pid")).should be_false
+      File.exists?(state.path("output.list.startup")).should be_false
+      File.exists?(state.path("output.list.error")).should be_false
       File.exists?(state.path("output.log")).should be_false
       File.exists?(state.manifest_path).should be_true
       File.read(state.path("input.error")).should eq("startup failed")
