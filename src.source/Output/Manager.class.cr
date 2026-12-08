@@ -125,7 +125,7 @@ end
 
 private def toggle_output_zoom(data : JSON::Any) : Nil
   pane = Tmux::Pane.from_env
-  zoomed = pane.display_message("\\#{window_zoomed_flag}") == "1"
+  zoomed = pane.display_message("\#{window_zoomed_flag}") == "1"
 
   if zoomed
     pane.run!("resize-pane", "-Z", "-t", pane.pane_id)
