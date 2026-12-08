@@ -63,13 +63,13 @@ describe TmuxREPL::State do
       File.exists?(state.path("input.pid")).should be_false
       File.exists?(state.path("input.startup")).should be_false
       File.exists?(state.path("output.pid")).should be_false
-      File.exists?(state.path("output.error")).should be_false
+      File.read(state.path("output.error")).should eq("manager failed")
       File.exists?(state.path("output.transcript.pid")).should be_false
       File.exists?(state.path("output.transcript.startup")).should be_false
-      File.exists?(state.path("output.transcript.error")).should be_false
+      File.read(state.path("output.transcript.error")).should eq("view failed")
       File.exists?(state.path("output.list.pid")).should be_false
       File.exists?(state.path("output.list.startup")).should be_false
-      File.exists?(state.path("output.list.error")).should be_false
+      File.read(state.path("output.list.error")).should eq("view failed")
       File.exists?(state.path("output.log")).should be_false
       File.exists?(state.manifest_path).should be_true
       File.read(state.path("input.error")).should eq("startup failed")
