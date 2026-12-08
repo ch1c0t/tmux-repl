@@ -8,10 +8,11 @@ private def handle_message(
     event_type = data["type"].as_s
     event_received_at = Time.instant if TmuxREPL.trace_timing_enabled?
 
-    if event_type == "toggle_output_zoom"
-      toggle_output_zoom(view, data)
-    elsif event_type == "yank_output"
-      yank_output(view)
+    case event_type
+    when "toggle_output_zoom", "toggle_list_view"
+      # These actions belong to the parent Interms manager.
+    when "yank_output"
+      yank_output(view) if @view_mode == :transcript
     else
       view.update(data)
 
@@ -19,27 +20,26 @@ private def handle_message(
       view.render
       if render_started = render_started_at
         TmuxREPL.trace_timing(
-          @session_name, "output", "event_rendered", render_started,
+          @session_name, "output.#{@view_mode}", "event_rendered", render_started,
           "type=#{event_type} sequence=#{sequence}"
         )
       end
     end
     if event_started = event_received_at
       TmuxREPL.trace_timing(
-        @session_name, "output", "event_handled", event_started,
+        @session_name, "output.#{@view_mode}", "event_handled", event_started,
         "type=#{event_type} sequence=#{sequence}"
       )
     end
     message.ack
   rescue ex
-    STDERR.puts "tmux.repl.output: invalid event: #{ex.message}"
+    STDERR.puts "tmux.repl.output.#{@view_mode}: invalid event: #{ex.message}"
     begin
       message.reject(requeue: false)
     rescue
     end
   end
 end
-
 
 # Copy the complete selected output to both X11 selections.
 private def yank_output(view : View) : Nil
@@ -60,25 +60,4 @@ private def record_yank_failure(exception : Exception) : Nil
     file.puts("#{Time.utc}: #{exception.class}: #{exception.message}")
   end
 rescue
-end
-
-# Alt+Z always zooms the Output pane. Remember the pane that requested the
-# zoom so the second Alt+Z restores focus after removing the zoom.
-private def toggle_output_zoom(view : View, data : JSON::Any) : Nil
-  pane = Tmux::Pane.from_env
-  zoomed = pane.display_message("\#{window_zoomed_flag}") == "1"
-
-  if zoomed
-    pane.run!("resize-pane", "-Z", "-t", pane.pane_id)
-    if return_pane_id = @zoom_return_pane_id
-      pane.run!("select-pane", "-t", return_pane_id)
-    end
-    @zoom_return_pane_id = nil
-  else
-    @zoom_return_pane_id = data["requesting_pane"]?.try(&.as_s)
-    pane.select
-    pane.run!("resize-pane", "-Z", "-t", pane.pane_id)
-  end
-
-  view.render
 end

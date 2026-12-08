@@ -14,6 +14,10 @@ targets:
     main: src/bin/tmux.repl.input.cr
   tmux.repl.output:
     main: src/bin/tmux.repl.output.cr
+  tmux.repl.output.transcript:
+    main: src/bin/tmux.repl.output.transcript.cr
+  tmux.repl.output.list:
+    main: src/bin/tmux.repl.output.list.cr
   tmux.repl.test:
     main: src/bin/tmux.repl.test.cr
   tmux.repl.worker:

@@ -410,4 +410,26 @@ describe Output::View do
     output.to_s.should contain("abcdefghijklmnopqrstuvwxyz01234")
     output.to_s.should contain("56789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
   end
+
+  it "keeps transcript and list processes in fixed independent views" do
+    transcript = Output::View.new(:transcript)
+    transcript.update(JSON.parse(%({"type":"input","sequence":1,"command":"echo hello"})))
+    transcript.update(JSON.parse(%({"type":"toggle_list_view","sequence":0})))
+
+    transcript_output = IO::Memory.new
+    transcript.render(transcript_output, height: 8)
+    transcript_output.to_s.should contain("INPUT #1")
+    transcript_output.to_s.should_not contain("AVAILABLE OUTPUTS")
+
+    list = Output::View.new(:list)
+    list.update(JSON.parse(%({"type":"input","sequence":1,"command":"echo hello"})))
+    list.update(JSON.parse(%({"type":"toggle_list_view","sequence":0})))
+
+    list_output = IO::Memory.new
+    list.render(list_output, height: 8)
+    list_output.to_s.should contain("AVAILABLE OUTPUTS (1)")
+    list_output.to_s.should_not contain("INPUT #1")
+  end
+
+
 end

@@ -1,6 +1,6 @@
 # Connect to the event stream, render its events, and stay alive with the tmux session.
 def run : Nil
-  view = View.new
+  view = View.new(@view_mode)
   Signal::WINCH.trap { view.render }
   prepare_startup
   event_queue : AMQP::Client::Queue? = nil

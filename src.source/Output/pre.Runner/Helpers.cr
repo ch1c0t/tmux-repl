@@ -3,15 +3,15 @@ private def state_dir : String
 end
 
 private def output_pid_path : String
-  File.join(state_dir, "output.pid")
+  File.join(state_dir, "output.#{@view_mode}.pid")
 end
 
 private def startup_error_path : String
-  File.join(state_dir, "output.error")
+  File.join(state_dir, "output.#{@view_mode}.error")
 end
 
 private def startup_stage_path : String
-  File.join(state_dir, "output.startup")
+  File.join(state_dir, "output.#{@view_mode}.startup")
 end
 
 private def prepare_startup : Nil
@@ -30,7 +30,7 @@ end
 
 private def report_startup_failure(exception : Exception) : Nil
   File.write(startup_error_path, "#{exception.class}: #{exception.message}")
-  STDERR.puts "tmux.repl.output: #{exception.class}: #{exception.message}"
+  STDERR.puts "tmux.repl.output.#{@view_mode}: #{exception.class}: #{exception.message}"
 end
 
 private def unsubscribe(

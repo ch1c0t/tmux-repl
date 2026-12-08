@@ -19,9 +19,14 @@
 @cached_terminal_height = 24
 @terminal_height_checked_at : Time::Instant?
 @mutex = Sync::Mutex.new
+@view_mode : Symbol
 
-def initialize
+def initialize(@view_mode : Symbol = :combined)
+  unless [:combined, :transcript, :list].includes?(@view_mode)
+    raise ArgumentError.new("Unknown output view mode: #{@view_mode}")
+  end
   @selected_sequence = nil
+  @list_view = @view_mode == :list
 end
 
 # Switch the completed-command display between PTY transcript and extracted output.

@@ -7,12 +7,19 @@ panes run separate frontends. Standard REPLs use a background PTY worker for
 shell commands; custom-command REPLs dispatch registered handlers in the
 application process that owns their state. The companion executables are
 independent processes so reply and crystal.pty are never imported by the same executable.
+The output TUI is itself composed from independent transcript and list processes:
+Interms owns their PTYs, terminal screens, lifecycle, resize propagation, and
+active-view switching, while each view owns its own rendering and event-stream
+consumer. Both views remain active in the background, so neither loses events
+while it is not selected.
 
 ## Executable roles
 
 - tmux.repl creates, activates, and stops a named Tmux session.
 - tmux.repl.input reads and publishes commands in the left pane.
-- tmux.repl.output renders the selected input and its associated output.
+- tmux.repl.output composes the output TUI and manages view switching through Interms.
+- tmux.repl.output.transcript renders the selected command transcript and extracted output.
+- tmux.repl.output.list renders the available-outputs overview.
 - tmux.repl.worker executes commands through PTY::Session and publishes output.
 - tmux.repl.custom_repl is an executable example of an application-owned custom REPL.
 
@@ -89,8 +96,12 @@ Alt+Home/Alt+End for the same actions from the input pane. Press Alt+Z in
 either pane to zoom the Output pane to fill the Tmux window; press Alt+Z again
 to restore the split and return focus to whichever pane was active when zooming in was requested. Press Ctrl+G in either pane to toggle between stripped
 and raw transcript views.
-Press Ctrl+L in either pane to toggle the available-outputs list. It shows each
-submitted input, its running/exit state, output-line count and first-line preview.
+Press Ctrl+L in either pane to switch to the separate available-outputs view.
+It shows each submitted input, its running/exit state, output-line count and
+first-line preview. Press Ctrl+L again to return to the transcript view.
+Interms also provides its own session navigation with Ctrl+Space followed by
+l (list), n/p (next/previous), or a view number; this is useful when additional
+views are registered by an application.
 Use the existing scroll keys to browse the list, then Ctrl+L to return to the output.
 
 ## Tmux REPL library and DSL

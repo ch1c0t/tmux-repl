@@ -1,10 +1,12 @@
 getter session_name : String
 
-@zoom_return_pane_id : String?
+@view_mode : Symbol
 
-def initialize(@session_name : String)
+def initialize(@session_name : String, @view_mode : Symbol = :transcript)
+  unless [:transcript, :list].includes?(@view_mode)
+    raise ArgumentError.new("Unknown output process view: #{@view_mode}")
+  end
   @state = TmuxREPL::State.open(@session_name)
-  @zoom_return_pane_id = nil
 end
 
 include Helpers

@@ -41,8 +41,10 @@ def update(event : JSON::Any) : Nil
       @horizontal_offset = 0
       @scroll_offset = 0
     when "toggle_list_view"
-      @list_view = !@list_view
-      @list_scroll_offset = 0
+      if @view_mode == :combined
+        @list_view = !@list_view
+        @list_scroll_offset = 0
+      end
     when "scroll"
       if action = scroll_action(event["action"].as_s)
         scroll_current_view_locked(action)

@@ -13,4 +13,4 @@ unless session_name = ARGV[0]?
   exit 2
 end
 
-Output::Runner.new(session_name).run
+Output::Manager.new(session_name).run
