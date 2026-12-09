@@ -1,8 +1,8 @@
 @inputs = {} of UInt64 => String
 @outputs = {} of UInt64 => String
 @clean_outputs = {} of UInt64 => String
-@raw_terminals = {} of UInt64 => IntermsTerminal::Terminal
-@clean_terminals = {} of UInt64 => IntermsTerminal::Terminal
+@raw_terminals = {} of UInt64 => Interms::Terminal
+@clean_terminals = {} of UInt64 => Interms::Terminal
 @statuses = {} of UInt64 => Int32
 @selected_sequence : UInt64?
 @raw_view = false
