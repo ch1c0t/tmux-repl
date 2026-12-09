@@ -52,13 +52,13 @@ private def fit_sections(header : Array(String), footer : Array(String), height 
 end
 
 private def build_viewport(
-  snapshot : IntermsTerminal::Terminal::Snapshot?,
+  snapshot : Interms::Terminal::Snapshot?,
   displayed_output : String?,
   completed : Bool,
   height : Int32,
   width : Int32
 ) : Viewport
-  lines = snapshot.try(&.lines) || [] of IntermsTerminal::Terminal::Line
+  lines = snapshot.try(&.lines) || [] of Interms::Terminal::Line
   placeholder = lines.empty? && displayed_output.nil? && !completed
   if @wrap_lines
     @horizontal_offset = 0
@@ -93,7 +93,7 @@ private def build_viewport(
 end
 
 private def viewport_rows(
-  lines : Array(IntermsTerminal::Terminal::Line),
+  lines : Array(Interms::Terminal::Line),
   width : Int32
 ) : Array(Tuple(String, Int32))
   rows = [] of Tuple(String, Int32)
@@ -104,15 +104,15 @@ private def viewport_rows(
   rows
 end
 
-private def viewport_row_count(lines : Array(IntermsTerminal::Terminal::Line), width : Int32) : Int32
+private def viewport_row_count(lines : Array(Interms::Terminal::Line), width : Int32) : Int32
   viewport_rows(lines, width).size
 end
 
-private def wrap_terminal_line(line : IntermsTerminal::Terminal::Line, width : Int32) : Array(String)
+private def wrap_terminal_line(line : Interms::Terminal::Line, width : Int32) : Array(String)
   line.wrap({width, 1}.max).map(&.render)
 end
 
-private def horizontal_terminal_line(line : IntermsTerminal::Terminal::Line, width : Int32) : String
+private def horizontal_terminal_line(line : Interms::Terminal::Line, width : Int32) : String
   left_marker = @horizontal_offset > 0
   content_width = {width - (left_marker ? 1 : 0), 0}.max
   right_marker = line.width - @horizontal_offset > content_width
@@ -126,7 +126,7 @@ private def horizontal_terminal_line(line : IntermsTerminal::Terminal::Line, wid
 end
 
 private def display_width(text : String) : Int32
-  IntermsTerminal::Terminal::Line.from_text(strip_sgr(text)).width
+  Interms::Terminal::Line.from_text(strip_sgr(text)).width
 end
 
 private def strip_sgr(text : String) : String
@@ -134,7 +134,7 @@ private def strip_sgr(text : String) : String
 end
 
 private def slice_display_columns(text : String, start_column : Int32, width : Int32) : String
-  IntermsTerminal::Terminal::Line.from_text(text).render(start_column, width)
+  Interms::Terminal::Line.from_text(text).render(start_column, width)
 end
 
 private def compose_frame(header : Array(String), viewport : Viewport, footer : Array(String)) : Array(String)
@@ -203,7 +203,7 @@ private def output_list_line(sequence : UInt64, width : Int32) : String
     "RUNNING"
   end
   terminal = displayed_terminal_for(sequence, @statuses.has_key?(sequence))
-  visible_lines = terminal.try(&.snapshot.lines) || [] of IntermsTerminal::Terminal::Line
+  visible_lines = terminal.try(&.snapshot.lines) || [] of Interms::Terminal::Line
   preview = visible_lines.first?.try(&.text) || "(no output yet)"
   command = @inputs[sequence].gsub(/[\r\n\t ]+/, " ").strip
   line = "#{marker} ##{sequence} [#{status}] #{visible_lines.size} lines | #{command} → #{preview}"
