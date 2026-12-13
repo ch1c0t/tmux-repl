@@ -61,9 +61,11 @@ private def footer_lines(sequence : UInt64, width : Int32) : Array(String)
   else
     "[NO-WRAP · ←/→: horizontal · Home/End: edges · Ctrl+W: wrap]"
   end
-  if status = @statuses[sequence]?
+  status = @statuses[sequence]?
+  if status
     controls = "[exit status: #{status}] · #{controls}"
   end
+  trace_footer(sequence, status, controls)
   lines = ["─" * width, controls, ""]
   lines
 end
@@ -295,4 +297,20 @@ private def terminal_width : Int32
   width > 0 ? width : 80
 rescue
   ENV["COLUMNS"]?.try(&.to_i?) || 80
+end
+
+
+# Record the exact status and footer row composed by the output renderer.
+# This is enabled only for the CI timing diagnostic.
+private def trace_footer(sequence : UInt64, status : Int32?, line : String) : Nil
+  return unless ENV["TMUX_REPL_TRACE_TIMING"]? == "1"
+
+  path = ENV["TMUX_REPL_TRACE_FILE"]?
+  return unless path
+
+  File.open(path, "a") do |file|
+    file.puts "#{Time.utc} [output] footer_composed sequence=#{sequence} status=#{status.inspect} line=#{line.inspect}"
+  end
+rescue
+  nil
 end

@@ -109,10 +109,23 @@ private def configure_session(session : Tmux::Session) : Nil
     input_pane.send_keys(input_command, literal: true)
   else
     File.write(File.join(state_dir, "output.startup"), "launching #{resolved_output_executable}") unless @custom_command_mode
+
+    output_command = [resolved_output_executable, @name]
+    if TmuxREPL.trace_timing_enabled?
+      trace_path = ENV["TMUX_REPL_TRACE_FILE"]? || @state.log_path("timing.log")
+      output_command = [
+        "env",
+        "TMUX_REPL_TRACE_TIMING=1",
+        "TMUX_REPL_TRACE_FILE=#{trace_path}",
+        "TMUX_REPL_SESSION_STATE=#{@state.base_path}",
+        *output_command,
+      ]
+    end
+
     input_pane.split(
       :right,
       detached: true,
-      command: [resolved_output_executable, @name]
+      command: output_command
     )
     input_pane.select
   end
