@@ -75,7 +75,10 @@ jobs:
 
           result_file="$RUNNER_TEMP/tmux-repl-smoke-test.exit"
           terminal_log="$RUNNER_TEMP/tmux-repl-smoke-test.terminal"
-          rm -f "$result_file" "$terminal_log"
+          trace_log="$RUNNER_TEMP/tmux-repl-trace.log"
+          rm -f "$result_file" "$terminal_log" "$trace_log"
+          export TMUX_REPL_TRACE_TIMING=1
+          export TMUX_REPL_TRACE_FILE="$trace_log"
 
           tmux new-session -d -s tmux-repl-ci
           script -q -e -c "tmux attach-session -t tmux-repl-ci" "$terminal_log" &
@@ -154,6 +157,9 @@ jobs:
           report_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tmux.repl/smoke-tests"
           if [ -d "$report_dir" ]; then
             cp -a "$report_dir/." "$RUNNER_TEMP/tmux-repl-smoke-tests/"
+          fi
+          if [ -f "$RUNNER_TEMP/tmux-repl-trace.log" ]; then
+            cp "$RUNNER_TEMP/tmux-repl-trace.log" "$RUNNER_TEMP/tmux-repl-smoke-tests/"
           fi
       - name: Upload tmux.repl smoke-test report
         if: always()
