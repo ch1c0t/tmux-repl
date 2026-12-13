@@ -1096,6 +1096,7 @@ module TmuxREPL
         environment = @environment.dup
         environment["TMUX_REPL_SESSION_NAME"] = @name
         environment["TMUX_REPL_SESSION_STATE"] = @state.base_path
+      
         environment
       end
       
@@ -1232,6 +1233,7 @@ module TmuxREPL
             input_pane.send_keys(input_command, literal: true)
           else
             File.write(File.join(state_dir, "output.startup"), "launching #{resolved_output_executable}") unless @custom_command_mode
+        
             input_pane.split(
               :right,
               detached: true,
