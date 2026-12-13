@@ -34,6 +34,15 @@ private def session_environment : Hash(String, String)
   environment = @environment.dup
   environment["TMUX_REPL_SESSION_NAME"] = @name
   environment["TMUX_REPL_SESSION_STATE"] = @state.base_path
+
+  # The input and output companion processes use the session environment,
+  # rather than the worker's AMQP environment. Forward optional timing tracing
+  # to them as well so one trace can cover the entire event path.
+  if TmuxREPL.trace_timing_enabled?
+    environment["TMUX_REPL_TRACE_TIMING"] = "1"
+    environment["TMUX_REPL_TRACE_FILE"] = ENV["TMUX_REPL_TRACE_FILE"]? || @state.log_path("timing.log")
+  end
+
   environment
 end
 
