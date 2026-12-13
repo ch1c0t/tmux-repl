@@ -24,6 +24,10 @@ shards:
     git: https://github.com/i3oris/reply.git
     version: 0.4.0
 
+  tui:
+    git: https://github.com/ch1c0t/crystal.tui.git
+    version: 0.1.0+git.commit.ef1ba5a0ae0d1a6fc9e0060b0bda404a76eede80
+
   tmux:
     git: https://github.com/ch1c0t/crystal.tmux.git
     version: 0.0.0+git.commit.36d9f13d48b30866ab28cf98b7cb3c412dadb4bb
