@@ -139,7 +139,7 @@ private def build_viewport(
       buffer << line
       buffer << "›" if right_marker
     end
-  end
+  end.to_a
 
   # The running placeholder occupies a screen row, but is not output data.
   total_lines = displayed_output.nil? ? 0 : body.size
