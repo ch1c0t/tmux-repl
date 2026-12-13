@@ -186,10 +186,14 @@ end
 
 # Rewrite each row in place, clipping it before the terminal can auto-wrap it.
 private def write_frame(io : IO, lines : Array(String), height : Int32, width : Int32) : Nil
-  if ENV["TMUX_REPL_TRACE_TIMING"]? == "1" && lines.any?(&.includes?("[exit status:"))
-    if path = ENV["TMUX_REPL_TRACE_FILE"]?
-      File.open(path, "a") do |file|
-        file.puts "#{Time.utc} [output] frame_status height=#{height} width=#{width} line=#{lines.index { |line| line.includes?("[exit status:") }} value=#{lines.find(&.includes?("[exit status:"))?.inspect}"
+  if ENV["TMUX_REPL_TRACE_TIMING"]? == "1"
+    status_index = lines.index { |line| line.includes?("[exit status:") }
+    if status_index
+      if path = ENV["TMUX_REPL_TRACE_FILE"]?
+        status_line = lines[status_index]
+        File.open(path, "a") do |file|
+          file.puts "#{Time.utc} [output] frame_status height=#{height} width=#{width} line=#{status_index} value=#{status_line.inspect}"
+        end
       end
     end
   end
