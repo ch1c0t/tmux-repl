@@ -26,7 +26,7 @@ shards:
 
   tui:
     git: https://github.com/ch1c0t/crystal.tui.git
-    version: 0.1.0+git.commit.ef1ba5a0ae0d1a6fc9e0060b0bda404a76eede80
+    version: 0.1.0+git.commit.89b70da55ecdaf853535fbcb3394f822156f1870
 
   tmux:
     git: https://github.com/ch1c0t/crystal.tmux.git

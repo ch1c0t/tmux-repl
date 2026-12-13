@@ -189,9 +189,9 @@ end
 
 private def fit_frame_line(line : String, width : Int32) : String
   return "" if width <= 0
-  return line if display_width(line) <= width
+  return line if TUI::ANSI.visible_width(line) <= width
 
-  slice_display_columns(line, 0, width - 1) + "…"
+  TUI::ANSI.slice(line, 0, width - 1) + "…"
 end
 
 # Show every submitted input with its execution state and a short output preview.
@@ -270,10 +270,10 @@ end
 
 private def truncate_list_line(line : String, width : Int32) : String
   return "" if width <= 0
-  return line if display_width(line) <= width
-  return slice_display_columns(line, 0, width) if width == 1
+  return line if TUI::ANSI.visible_width(line) <= width
+  return TUI::ANSI.slice(line, 0, width) if width == 1
 
-  slice_display_columns(line, 0, width - 1) + "…"
+  TUI::ANSI.slice(line, 0, width - 1) + "…"
 end
 
 private def usable_width(width : Int32) : Int32

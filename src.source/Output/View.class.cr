@@ -131,7 +131,7 @@ private def maximum_horizontal_offset : Int32
   displayed_output, _label = displayed_output_for(sequence, completed)
   return 0 unless output = displayed_output
 
-  widest_line = output_lines(output).max_of? { |line| display_width(line) } || 0
+  widest_line = output_lines(output).max_of? { |line| TUI::ANSI.visible_width(line) } || 0
   visible_width = @render_width - 1
   visible_width = 0 if visible_width < 0
   offset = widest_line - visible_width
