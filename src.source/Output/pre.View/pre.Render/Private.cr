@@ -116,6 +116,16 @@ private def build_viewport(
   content_width = 1 if content_width < 1
 
   widget = TUI::Viewport.new(body, wrap: @wrap_lines)
+  total_lines = displayed_output.nil? ? 0 : body.size
+
+  # A one-row terminal leaves no room between the fixed header and footer.
+  # Do not construct a zero-height Canvas; report the output as not visible.
+  if height <= 0
+    @body_height = 0
+    @scrollable_lines = widget.preferred_height(content_width)
+    return Viewport.new([] of String, total_lines, nil, nil)
+  end
+
   canvas = TUI::Canvas.new(content_width, height)
   bounds = TUI::Rect.new(0, 0, content_width, height)
 
@@ -133,7 +143,7 @@ private def build_viewport(
   first_line, last_line = widget.visible_line_range
 
   visible_lines = canvas.height.times.map do |row|
-    line = canvas.line(row).rstrip
+    line = canvas.content_line(row)
     String.build do |buffer|
       buffer << "‹" if left_marker
       buffer << line
@@ -142,7 +152,6 @@ private def build_viewport(
   end.to_a
 
   # The running placeholder occupies a screen row, but is not output data.
-  total_lines = displayed_output.nil? ? 0 : body.size
   Viewport.new(visible_lines, total_lines, first_line, last_line)
 end
 
