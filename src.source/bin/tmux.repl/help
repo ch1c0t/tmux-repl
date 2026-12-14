@@ -16,10 +16,10 @@ The input frontend assigns an ID to each submitted command. In the left pane:
   :select ID           Display only that input's output
   :prev / :next        Select the previous or next input
   Ctrl+Up / Ctrl+Down  Select previous / next input (primary)
-  Alt+K / Alt+J        Select previous / next input (aliases)
   :help                Show these controls
 
 In either pane:
+  Alt+K / Alt+J              Select previous / next input
   Alt+Up / Alt+Down          Scroll output one line
   Alt+PageUp / Alt+PageDown  Scroll output one page
   Ctrl+G                     Toggle raw/stripped output view
