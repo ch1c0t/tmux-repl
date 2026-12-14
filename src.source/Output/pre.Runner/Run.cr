@@ -32,8 +32,11 @@ def run : Nil
     end
 
     on_action = ->(action : TmuxREPL::Keyboard::Action) do
-      if action == TmuxREPL::Keyboard::Action::YankOutput
+      case action
+      when TmuxREPL::Keyboard::Action::YankOutput
         yank_output(view)
+      when TmuxREPL::Keyboard::Action::SelectPrevious, TmuxREPL::Keyboard::Action::SelectNext
+        forward_navigation_to_input(action)
       else
         view.render if view.scroll(action)
       end
