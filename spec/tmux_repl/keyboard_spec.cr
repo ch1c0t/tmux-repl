@@ -76,6 +76,18 @@ describe TmuxREPL::Keyboard do
     end
   end
 
+  it "recognizes Alt+K and Alt+J sequences in the Output pane" do
+    {
+      "\ek"       => TmuxREPL::Keyboard::Action::SelectPrevious,
+      "\ej"       => TmuxREPL::Keyboard::Action::SelectNext,
+      "\e[107;3u" => TmuxREPL::Keyboard::Action::SelectPrevious,
+      "\e[106;3u" => TmuxREPL::Keyboard::Action::SelectNext,
+    }.each do |sequence, action|
+      binding = TmuxREPL::Keyboard.output_sequence_binding_for(sequence).not_nil!
+      binding.action.should eq(action)
+    end
+  end
+
   it "maps plain and Alt-modified output sequences to scroll actions" do
     {
       "\ez"       => TmuxREPL::Keyboard::Action::ToggleOutputZoom,
