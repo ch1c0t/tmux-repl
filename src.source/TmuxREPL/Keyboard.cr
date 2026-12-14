@@ -121,6 +121,10 @@ INPUT_SEQUENCE_STRINGS = [
 
 # Unmodified keys and their Alt-modified equivalents are accepted in Output.
 OUTPUT_SEQUENCE_BINDINGS = {
+  "\ek"       => SequenceBinding.new("Alt+K", Action::SelectPrevious, "Alt+K", "Select the previous input from either pane."),
+  "\ej"       => SequenceBinding.new("Alt+J", Action::SelectNext, "Alt+J", "Select the next input from either pane."),
+  "\e[107;3u" => SequenceBinding.new("Alt+K", Action::SelectPrevious, "Alt+K", "Select the previous input from either pane."),
+  "\e[106;3u" => SequenceBinding.new("Alt+J", Action::SelectNext, "Alt+J", "Select the next input from either pane."),
   "\ez"       => SequenceBinding.new("Alt+Z", Action::ToggleOutputZoom, "Alt+Z", "Zoom or restore the Output pane."),
   "\e[122;3u" => SequenceBinding.new("Alt+Z", Action::ToggleOutputZoom, "Alt+Z", "Zoom or restore the Output pane."),
   "\ey"       => SequenceBinding.new("Alt+Y", Action::YankOutput, "Alt+Y", "Yank the current output to the X11 clipboard and primary selection."),
