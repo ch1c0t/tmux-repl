@@ -24,6 +24,14 @@ def run : Nil
       input_pane.send_keys("M-j", enter: false)
       expect_output("INPUT #2", "SMOKE_SECOND_OUTPUT")
     end
+    step("Alt+K from the Output pane selects the previous output") do
+      output_pane.send_keys("M-k", enter: false)
+      expect_output("INPUT #1", "SMOKE_FIRST_OUTPUT")
+    end
+    step("Alt+J from the Output pane selects the next output") do
+      output_pane.send_keys("M-j", enter: false)
+      expect_output("INPUT #2", "SMOKE_SECOND_OUTPUT")
+    end
     step("Ctrl+L opens the available-outputs list from the input pane") do
       input_pane.send_keys("C-l", enter: false)
       expect_output("AVAILABLE OUTPUTS (2)", "#1", "#2")

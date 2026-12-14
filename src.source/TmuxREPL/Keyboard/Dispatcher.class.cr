@@ -140,7 +140,14 @@ private def dispatch(press : KeyPress) : Nil
                "handled_by_output_view"
              end
            when Action::SelectPrevious, Action::SelectNext
-             "handled_by_input_reader"
+             if @pane == "input"
+               "handled_by_input_reader"
+             elsif callback = @on_action
+               callback.call(action.not_nil!)
+               "forwarded_to_input_pane"
+             else
+               "ignored"
+             end
            when Action::ScrollUp, Action::ScrollDown, Action::ScrollPageUp, Action::ScrollPageDown,
                 Action::ScrollHorizontalLeft, Action::ScrollHorizontalRight,
                 Action::ScrollHorizontalStart, Action::ScrollHorizontalEnd

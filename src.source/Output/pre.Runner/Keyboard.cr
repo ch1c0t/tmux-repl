@@ -48,3 +48,23 @@ private def dispatch_keyboard_input(
     end
   end
 end
+
+
+# Output has no command history of its own. Relay selection navigation to the
+# Input frontend, which owns the authoritative history and publishes selection.
+private def forward_navigation_to_input(action : TmuxREPL::Keyboard::Action) : Nil
+  output_pane = Tmux::Pane.from_env
+  input_pane = output_pane.window.panes.find do |candidate|
+    candidate.pane_id != output_pane.pane_id
+  end
+
+  unless input_pane
+    STDERR.puts "tmux.repl.output: could not find the Input pane for #{action}"
+    return
+  end
+
+  key = action == TmuxREPL::Keyboard::Action::SelectPrevious ? "M-k" : "M-j"
+  input_pane.send_keys(key, enter: false)
+rescue ex
+  STDERR.puts "tmux.repl.output: failed to forward #{action} to the Input pane: #{ex.message}"
+end

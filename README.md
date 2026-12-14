@@ -69,13 +69,13 @@ the left pane to select which input is shown on the right:
     :next       Select the next input
     Ctrl+Up     Select the previous input (primary)
     Ctrl+Down   Select the next input (primary)
-    Alt+K       Select the previous input (alias)
-    Alt+J       Select the next input (alias)
     :help       Show these controls
 
-Alt+K/J are handled only when tmux passes the chords through to the input pane.
-The ch1c0t/tmux.pane_movements executables forward them automatically when the
-foreground command is tmux.repl.input; custom bindings must do the same.
+Alt+K and Alt+J are navigation aliases that work from either pane. The Output
+frontend forwards them to the Input frontend, which owns the command history
+and publishes the selected input. Tmux key bindings that intercept these
+chords must pass them through when the foreground command is either
+`tmux.repl.input` or `tmux.repl.output`, rather than using them for pane movement.
 
 Scroll the displayed output from either pane with Alt+Up/Alt+Down (one line) or
 Alt+PageUp/Alt+PageDown (one page). In the output pane, the unmodified Up/Down
