@@ -14,8 +14,6 @@
 @scroll_offset = 0
 @body_height = 1
 @scrollable_lines = 0
-@cached_terminal_height = 24
-@terminal_height_checked_at : Time::Instant?
 @mutex = Sync::Mutex.new
 
 def initialize
@@ -131,7 +129,7 @@ private def maximum_horizontal_offset : Int32
   displayed_output, _label = displayed_output_for(sequence, completed)
   return 0 unless output = displayed_output
 
-  widest_line = output_lines(output).max_of? { |line| display_width(line) } || 0
+  widest_line = output_lines(output).max_of? { |line| TUI::ANSI.visible_width(line) } || 0
   visible_width = @render_width - 1
   visible_width = 0 if visible_width < 0
   offset = widest_line - visible_width
@@ -161,14 +159,10 @@ private def output_lines(text : String) : Array(String)
 end
 
 private def terminal_height : Int32
-  if checked_at = @terminal_height_checked_at
-    return @cached_terminal_height if Time.instant - checked_at < 250.milliseconds
-  end
-
-  @terminal_height_checked_at = Time.instant
-  @cached_terminal_height = Tmux::Pane.from_env.height
+  height = Tmux::Pane.from_env.height
+  height > 0 ? height : (ENV["LINES"]?.try(&.to_i?) || 24)
 rescue
-  @cached_terminal_height = ENV["LINES"]?.try(&.to_i?) || 24
+  ENV["LINES"]?.try(&.to_i?) || 24
 end
 
 include Update

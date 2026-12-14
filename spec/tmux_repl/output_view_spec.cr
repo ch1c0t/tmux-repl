@@ -371,3 +371,19 @@ describe Output::View do
     output.to_s.should contain("56789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
   end
 end
+
+
+describe Output::View do
+  it "renders compound SGR reset-and-color sequences through crystal.tui" do
+    view = Output::View.new
+    view.update(JSON.parse(%({"type":"input","sequence":1,"command":"run colors"})))
+    colored_output = "\e[0;32mABCDEFGHIJ\e[0m"
+    view.update(JSON.parse({"type" => "complete", "sequence" => 1, "status" => 0, "clean_output" => colored_output}.to_json))
+
+    output = IO::Memory.new
+    view.render(output, height: 9, width: 7)
+
+    output.to_s.should contain("\e[0;32mABCDEF\e[0m")
+    output.to_s.should contain("\e[0;32mGHIJ\e[0m")
+  end
+end

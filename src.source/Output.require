@@ -1,4 +1,5 @@
 io/memory
 json
 sync/mutex
+tui
 ./tmux_repl

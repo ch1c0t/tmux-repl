@@ -109,6 +109,7 @@ private def configure_session(session : Tmux::Session) : Nil
     input_pane.send_keys(input_command, literal: true)
   else
     File.write(File.join(state_dir, "output.startup"), "launching #{resolved_output_executable}") unless @custom_command_mode
+
     input_pane.split(
       :right,
       detached: true,

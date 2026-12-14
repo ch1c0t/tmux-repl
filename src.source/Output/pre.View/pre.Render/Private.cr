@@ -98,55 +98,68 @@ private def build_viewport(
     [] of String
   end
 
+  left_marker = false
+  right_marker = false
+  content_width = width
   if !@wrap_lines
-    widest_line = body.max_of? { |line| display_width(line) } || 0
+    widest_line = body.max_of? { |line| TUI::ANSI.visible_width(line) } || 0
     max_offset = widest_line - (width - 1)
     max_offset = 0 if max_offset < 0
     @horizontal_offset = max_offset if @horizontal_offset > max_offset
+    left_marker = @horizontal_offset > 0
+    content_width = width - (left_marker ? 1 : 0)
+    right_marker = widest_line - @horizontal_offset > content_width
+    content_width -= 1 if right_marker
   else
     @horizontal_offset = 0
   end
+  content_width = 1 if content_width < 1
 
-  rows = viewport_rows(body, width)
-  @body_height = height
-  @scrollable_lines = rows.size
+  widget = TUI::Viewport.new(body, wrap: @wrap_lines)
+  total_lines = displayed_output.nil? ? 0 : body.size
 
-  max_offset = @scrollable_lines - @body_height
-  max_offset = 0 if max_offset < 0
-  @scroll_offset = 0 if @scroll_offset < 0
-  @scroll_offset = max_offset if @scroll_offset > max_offset
-
-  visible_end = @scrollable_lines - @scroll_offset
-  visible_start = visible_end - @body_height
-  visible_start = 0 if visible_start < 0
-  visible_count = visible_end - visible_start
-
-  visible_lines = [] of String
-  first_line : Int32? = nil
-  last_line : Int32? = nil
-  visible_count.times do |index|
-    row = rows[visible_start + index]
-    visible_lines << row[0]
-    logical_line = row[1] + 1
-    first_line ||= logical_line
-    last_line = logical_line
+  # A one-row terminal leaves no room between the fixed header and footer.
+  # Do not construct a zero-height Canvas; report the output as not visible.
+  if height <= 0
+    @body_height = 0
+    @scrollable_lines = widget.preferred_height(content_width)
+    return Viewport.new([] of String, total_lines, nil, nil)
   end
 
+  canvas = TUI::Canvas.new(content_width, height)
+  bounds = TUI::Rect.new(0, 0, content_width, height)
+
+  # Render once to establish the viewport dimensions, then apply the saved
+  # offsets and render the actual visible rows.
+  widget.render(canvas, bounds)
+  widget.scroll_up(@scroll_offset) if @scroll_offset > 0
+  widget.scroll_right(@horizontal_offset) if @horizontal_offset > 0 && !@wrap_lines
+  canvas = TUI::Canvas.new(content_width, height)
+  widget.render(canvas, bounds)
+
+  @body_height = height
+  @scrollable_lines = widget.rendered_row_count
+  @scroll_offset = widget.offset
+  first_line, last_line = widget.visible_line_range
+
+  visible_lines = canvas.height.times.map do |row|
+    line = canvas.content_line(row)
+    String.build do |buffer|
+      buffer << "‹" if left_marker
+      buffer << line
+      buffer << "›" if right_marker
+    end
+  end.to_a
+
   # The running placeholder occupies a screen row, but is not output data.
-  total_lines = displayed_output.nil? ? 0 : body.size
   Viewport.new(visible_lines, total_lines, first_line, last_line)
 end
 
 # Convert logical lines into terminal rows while retaining their original line numbers.
 private def viewport_rows(lines : Array(String), width : Int32) : Array(Tuple(String, Int32))
   rows = [] of Tuple(String, Int32)
-  active_styles = [] of String
   lines.each_with_index do |line, index|
-    rendered = if @wrap_lines
-      wrap_line(line, width, active_styles)
-    else
-      [horizontal_line(line, width, active_styles)]
-    end
+    rendered = @wrap_lines ? TUI::ANSI.wrap(line, width) : [line]
     rendered.each { |row| rows << {row, index} }
   end
   rows
@@ -156,219 +169,6 @@ private def viewport_row_count(text : String, width : Int32) : Int32
   viewport_rows(output_lines(text), width).size
 end
 
-# Split a logical line without counting or splitting terminal control sequences.
-private def wrap_line(line : String, width : Int32, active_styles : Array(String)) : Array(String)
-  width = 1 if width < 1
-  rows = [] of String
-  current = String::Builder.new
-  active_styles.each { |style| current << style }
-  current_width = 0
-
-  terminal_units(line).each do |token, token_width, control|
-    if control
-      current << token
-      update_active_styles(active_styles, token)
-      next
-    end
-
-    if token_width > 0 && current_width > 0 && current_width + token_width > width
-      current << "\e[0m" if active_styles.any?
-      rows << current.to_s
-      current = String::Builder.new
-      active_styles.each { |style| current << style }
-      current_width = 0
-    end
-
-    current << token
-    current_width += token_width
-  end
-
-  current << "\e[0m" if active_styles.any?
-  rows << current.to_s
-  rows
-end
-
-# Keep one visual row and mark hidden content at either edge.
-private def horizontal_line(line : String, width : Int32, active_styles : Array(String)) : String
-  line_width = display_width(line)
-  left_marker = @horizontal_offset > 0
-  content_width = width - (left_marker ? 1 : 0)
-  remaining_width = line_width - @horizontal_offset
-  right_marker = remaining_width > content_width
-  content_width -= 1 if right_marker
-  content = slice_display_columns(line, @horizontal_offset, content_width, active_styles)
-
-  String.build do |buffer|
-    buffer << "‹" if left_marker
-    buffer << content
-    buffer << "›" if right_marker
-  end
-end
-
-private def display_width(text : String) : Int32
-  width = 0
-  terminal_units(text).each { |_, token_width, _| width += token_width }
-  width
-end
-
-# Tokenize ANSI sequences separately so they never occupy terminal columns.
-private def terminal_units(text : String) : Array(Tuple(String, Int32, Bool))
-  characters = text.chars
-  units = [] of Tuple(String, Int32, Bool)
-  index = 0
-
-  while index < characters.size
-    if characters[index] == '\e'
-      ending = ansi_sequence_end(characters, index)
-      break unless ending
-
-      units << {characters[index, ending - index].join, 0, true}
-      index = ending
-    else
-      char = characters[index]
-      units << {char.to_s, terminal_character_width(char), false}
-      index += 1
-    end
-  end
-
-  units
-end
-
-# Return the end of a complete 7-bit ANSI sequence; incomplete tails are buffered
-# by omission until the next streamed chunk completes them.
-private def ansi_sequence_end(characters : Array(Char), start : Int32) : Int32?
-  introducer = characters[start + 1]?
-  return nil unless introducer
-
-  case introducer
-  when '['
-    index = start + 2
-    while index < characters.size
-      return index + 1 if (0x40..0x7e).includes?(characters[index].ord)
-      index += 1
-    end
-  when ']', 'P', 'X', '^', '_'
-    index = start + 2
-    while index < characters.size
-      char = characters[index]
-      return index + 1 if introducer == ']' && char == '\a'
-      return index + 2 if char == '\e' && characters[index + 1]? == '\\'
-      index += 1
-    end
-  else
-    index = start + 1
-    while index < characters.size && (0x20..0x2f).includes?(characters[index].ord)
-      index += 1
-    end
-    return index + 1 if index < characters.size && (0x30..0x7e).includes?(characters[index].ord)
-  end
-
-  nil
-end
-
-# Retain the SGR sequences needed to restore the current style after a wrapped
-# or horizontally clipped row. A leading reset starts a fresh style run.
-private def update_active_styles(styles : Array(String), sequence : String) : Nil
-  return unless sequence.starts_with?("\e[") && sequence.ends_with?("m")
-
-  parameters = sequence[2...-1]
-  first_parameter = parameters.split(';').first?
-  if first_parameter.nil? || first_parameter.empty? || first_parameter == "0"
-    styles.clear
-    styles << sequence unless parameters.empty? || parameters == "0"
-  else
-    styles << sequence unless styles.last? == sequence
-  end
-end
-
-# Approximate terminal cell width: combining marks are zero, East Asian wide
-# characters and emoji are two, and ordinary printable characters are one.
-private def terminal_character_width(char : Char) : Int32
-  codepoint = char.ord
-
-  return 0 if codepoint < 0x20 || (codepoint >= 0x7f && codepoint < 0xa0)
-  return 0 if (0x0300..0x036f).includes?(codepoint) ||
-              (0x1ab0..0x1aff).includes?(codepoint) ||
-              (0x1dc0..0x1dff).includes?(codepoint) ||
-              (0x20d0..0x20ff).includes?(codepoint) ||
-              (0xfe00..0xfe0f).includes?(codepoint) ||
-              (0xfe20..0xfe2f).includes?(codepoint) ||
-              (0xe0100..0xe01ef).includes?(codepoint) ||
-              codepoint == 0x200d
-
-  return 2 if (0x1100..0x115f).includes?(codepoint) ||
-              codepoint == 0x2329 || codepoint == 0x232a ||
-              (0x2e80..0xa4cf).includes?(codepoint) ||
-              (0xac00..0xd7a3).includes?(codepoint) ||
-              (0xf900..0xfaff).includes?(codepoint) ||
-              (0xfe10..0xfe19).includes?(codepoint) ||
-              (0xfe30..0xfe6f).includes?(codepoint) ||
-              (0xff00..0xff60).includes?(codepoint) ||
-              (0xffe0..0xffe6).includes?(codepoint) ||
-              (0x1f300..0x1faff).includes?(codepoint) ||
-              (0x20000..0x3fffd).includes?(codepoint)
-
-  1
-end
-
-# Extract complete characters by display column while preserving SGR state.
-private def slice_display_columns(
-  text : String,
-  start_column : Int32,
-  width : Int32,
-  active_styles : Array(String) = [] of String
-) : String
-  column = 0
-  visible_width = 0
-  visible = false
-  clipped = false
-  visible_styles = [] of String
-
-  String.build do |buffer|
-    terminal_units(text).each do |token, token_width, control|
-      if control
-        if visible && !clipped
-          buffer << token
-          update_active_styles(visible_styles, token)
-        end
-        update_active_styles(active_styles, token)
-        next
-      end
-
-      if token_width == 0
-        buffer << token if visible && !clipped
-        next
-      end
-
-      if column + token_width <= start_column
-        column += token_width
-        next
-      end
-
-      if column < start_column
-        column += token_width
-        next
-      end
-
-      if !clipped && visible_width + token_width <= width
-        unless visible
-          active_styles.each do |style|
-            buffer << style
-            visible_styles << style
-          end
-          visible = true
-        end
-        buffer << token
-        visible_width += token_width
-      else
-        clipped = true
-      end
-      column += token_width
-    end
-
-    buffer << "\e[0m" if visible && visible_styles.any?
-  end
-end
 
 # Compose fixed sections around the viewport without changing their contents.
 private def compose_frame(
@@ -398,9 +198,9 @@ end
 
 private def fit_frame_line(line : String, width : Int32) : String
   return "" if width <= 0
-  return line if display_width(line) <= width
+  return line if TUI::ANSI.visible_width(line) <= width
 
-  slice_display_columns(line, 0, width - 1) + "…"
+  TUI::ANSI.slice(line, 0, width - 1) + "…"
 end
 
 # Show every submitted input with its execution state and a short output preview.
@@ -479,10 +279,10 @@ end
 
 private def truncate_list_line(line : String, width : Int32) : String
   return "" if width <= 0
-  return line if display_width(line) <= width
-  return slice_display_columns(line, 0, width) if width == 1
+  return line if TUI::ANSI.visible_width(line) <= width
+  return TUI::ANSI.slice(line, 0, width) if width == 1
 
-  slice_display_columns(line, 0, width - 1) + "…"
+  TUI::ANSI.slice(line, 0, width - 1) + "…"
 end
 
 private def usable_width(width : Int32) : Int32

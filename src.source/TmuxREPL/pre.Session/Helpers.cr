@@ -34,6 +34,7 @@ private def session_environment : Hash(String, String)
   environment = @environment.dup
   environment["TMUX_REPL_SESSION_NAME"] = @name
   environment["TMUX_REPL_SESSION_STATE"] = @state.base_path
+
   environment
 end
 

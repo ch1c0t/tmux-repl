@@ -75,7 +75,6 @@ jobs:
 
           result_file="$RUNNER_TEMP/tmux-repl-smoke-test.exit"
           terminal_log="$RUNNER_TEMP/tmux-repl-smoke-test.terminal"
-          rm -f "$result_file" "$terminal_log"
 
           tmux new-session -d -s tmux-repl-ci
           script -q -e -c "tmux attach-session -t tmux-repl-ci" "$terminal_log" &
@@ -160,7 +159,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tmux-repl-smoke-test-report
-          path: ${{ runner.temp }}/tmux-repl-smoke-tests/*.json
+          path: ${{ runner.temp }}/tmux-repl-smoke-tests/*
           if-no-files-found: warn
           retention-days: 14
       - name: Show LavinMQ logs on failure
@@ -174,3 +173,4 @@ jobs:
       - name: Stop LavinMQ
         if: always()
         run: docker rm --force lavinmq >/dev/null 2>&1 || true
+
